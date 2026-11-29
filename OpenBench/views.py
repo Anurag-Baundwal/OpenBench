@@ -71,13 +71,20 @@ def render(request, template, content={}, always_allow=False, error=None, warnin
     data.update({ 'config' : OPENBENCH_CONFIG })
     data.update({ 'static_version' : OPENBENCH_STATIC_VERSION })
 
-    # Every page lists the Engines in the sidebar. Lazy, so pages that do not
-    # reference it in their Template never execute the query.
-    data.setdefault('engines', EngineConfig.objects.filter(enabled=True).order_by('name'))
+    # With require_login_to_view, only enabled Users may view. Anyone can register,
+    # so being logged in is not enough on its own
+    can_view = not OPENBENCH_CONFIG['require_login_to_view'] or (
+        request.user.is_authenticated and
+        Profile.objects.filter(user=request.user, enabled=True).exists())
 
-    if OPENBENCH_CONFIG['require_login_to_view']:
-        if not request.user.is_authenticated and not always_allow:
-            return redirect(request, '/login/',  error=ERROR_MESSAGES['requires_login'])
+    if not can_view and not always_allow:
+        reason = 'disabled' if request.user.is_authenticated else 'requires_login'
+        return redirect(request, '/login/', error=ERROR_MESSAGES[reason])
+
+    # Every page lists the Engines in the sidebar, hidden from those who may not
+    # view. Lazy, so pages that do not reference it never execute the query.
+    engines = EngineConfig.objects.filter(enabled=True).order_by('name')
+    data.setdefault('engines', engines if can_view else [])
 
     if request.user.is_authenticated:
 
