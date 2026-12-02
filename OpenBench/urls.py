@@ -42,6 +42,7 @@ urlpatterns = [
     django.urls.re_path(r'^events(?:/(?P<page>\d+))?/$', OpenBench.views.events_actions),
     django.urls.re_path(r'^errors(?:/(?P<page>\d+))?/$', OpenBench.views.events_errors),
     django.urls.re_path(r'^machines(?:/(?P<pk>\d+))?/$', OpenBench.views.machines),
+    django.urls.path(r'machines/control/', OpenBench.views.machines_control),
 
     # Links to create, view or manage Workloads (Tests, Tunes, Datagen)
     django.urls.re_path(r'^(?P<workload_type>tune|test|datagen)/new/$', OpenBench.views.new_workload),
