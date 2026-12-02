@@ -2,42 +2,60 @@
 
 {% load mytags %}
 
+{% block scripts %}
+    {% load static %}
+    <script src="{% static 'machine_sleep.js' %}?{{ static_version }}"></script>
+{% endblock %}
+
 {% block content %}
 
-    <table class="hoverable">
+    <form method="POST" action="/machines/control/" id="machine-control">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="/machines/">
 
-        <tr class="table-header">
-            <th>#</th>
-            <th>User</th>
-            <th>Name</th>
-            <th>System</th>
-            <th>ISA</th>
-            <th>Workload</th>
-            <th>Threads</th>
-            <th>NPS</th>
-        </tr>
+        <table class="hoverable">
 
-        {% for machine in machines %}
-            <tr>
-                <td class="numeric"><a href="/machines/{{machine.id}}/">{{machine.id}}</a></td>
-                <td>{{machine.user.username|capfirst}}</td>
-                <td>{{machine.info.machine_name}}</td>
-                <td>{{machine.info.os_name}}</td>
-                <td>{{machine.info.isa_name}}</td>
-                <td>
-                    {% if machine.workload %}
-                        <a href="{{machine.workload|workload_url}}">
-                            {{machine.workload|workload_pretty_name}}
-                        </a>
-                    {% else %}
-                        None
-                    {% endif %}
-                </td>
-                <td class="numeric">{{machine.info.concurrency}}</td>
-                <td class="numeric">{{machine.dev_mnps|twoDigitPrecision}}M / {{machine.base_mnps|twoDigitPrecision}}M</td>
+            <tr class="table-header">
+                <th><input type="checkbox" class="pick-all" title="Select all" aria-label="Select all"></th>
+                <th>#</th>
+                <th>User</th>
+                <th>Name</th>
+                <th>System</th>
+                <th>ISA</th>
+                <th>Workload</th>
+                <th>Threads</th>
+                <th>NPS</th>
+                <th>Status</th>
             </tr>
-        {% endfor %}
 
-    </table>
+            {% for machine in machines %}
+                <tr>
+                    <td><input type="checkbox" class="pick" name="machines" value="{{machine.id}}" data-state="{{machine|sleep_state}}" aria-label="Machine {{machine.id}}"></td>
+                    <td class="numeric"><a href="/machines/{{machine.id}}/">{{machine.id}}</a></td>
+                    <td>{{machine.user.username|capfirst}}</td>
+                    <td>{{machine.info.machine_name}}</td>
+                    <td>{{machine.info.os_name}}</td>
+                    <td>{{machine.info.isa_name}}</td>
+                    <td>
+                        {% if machine.workload %}
+                            <a href="{{machine.workload|workload_url}}">
+                                {{machine.workload|workload_pretty_name}}
+                            </a>
+                        {% else %}
+                            None
+                        {% endif %}
+                    </td>
+                    <td class="numeric">{{machine.info.concurrency}}</td>
+                    <td class="numeric">{{machine.dev_mnps|twoDigitPrecision}}M / {{machine.base_mnps|twoDigitPrecision}}M</td>
+                    <td>{{machine|sleep_status}}</td>
+                </tr>
+            {% endfor %}
+
+        </table>
+
+        <div class="mt-3">
+            {% include "OpenBench/Blocks/machine_controls.html" %}
+        </div>
+    </form>
 
 {% endblock %}

@@ -531,3 +531,66 @@ td pre {
     border: 1px solid #ccc;
     border-radius: 8px;
 }
+
+/* Sleep / Wake controls of the Machines pages (Blocks/machine_controls.html): a row
+   of Sleep buttons and a row of Wake / Cancel, each shown only when it applies */
+
+#content input.pick, #content input.pick-all {
+    color-scheme: dark;
+    accent-color: #384A5F;
+    margin: 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+#content .machine-controls-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+#content .machine-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+#content .machine-controls .anchorbutton {
+    padding: 8px 16px 6px;
+    border: none;
+    font-family: "Courier Prime", serif;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#content .machine-controls .minutes, #content .machine-controls .minutes-unit {
+    box-sizing: border-box;
+    border: 1px solid var(--color3);
+    border-radius: 4px;
+    padding: 8px 6px 5px;
+    background-color: var(--color2);
+    color: var(--color-font2);
+    color-scheme: dark;
+    font-family: "Courier Prime", serif;
+    font-size: 13px;
+}
+
+#content .machine-controls .minutes {
+    width: 4.5rem;
+}
+
+#content .machine-controls .minutes-unit {
+    cursor: pointer;
+}
+
+#content .machine-controls .minutes:focus, #content .machine-controls .minutes-unit:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(77, 144, 254, 0.75);
+}
+
+#content .machine-controls .minutes.invalid, #content .machine-controls .minutes.invalid:focus {
+    border-color: #8E3D28;
+    box-shadow: 0 0 0 1px #8E3D28;
+}

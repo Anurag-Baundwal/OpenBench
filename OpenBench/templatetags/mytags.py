@@ -22,7 +22,10 @@ import django
 import math
 import re
 
+from django.utils.html import format_html
+
 import OpenBench.config
+import OpenBench.machine_sleep
 import OpenBench.models
 import OpenBench.spsa_utils
 import OpenBench.stats
@@ -428,6 +431,27 @@ def test_is_time_odds(test):
 def test_is_fischer(test):
     return 'FRC' in test.book_name.upper() or '960' in test.book_name.upper()
 
+def sleep_state(machine):
+    # working, idle, timer, stopping, finishing, asleep or waking. See OpenBench/machine_sleep.py
+    return OpenBench.machine_sleep.status(machine)[0]
+
+def sleep_status(machine):
+
+    # The Machines pages' Status column. Times are .clockstamp spans, which base.html
+    # shows as the time of day in the viewer's own time zone
+    state, epoch = OpenBench.machine_sleep.status(machine)
+    clock = format_html('<span class="clockstamp">{}</span>', epoch or 0)
+
+    return {
+        'working'   : 'Working',
+        'idle'      : 'Idle',
+        'timer'     : format_html('Sleeps at {}', clock),
+        'stopping'  : 'Going to sleep',
+        'finishing' : 'Sleeps after this workload',
+        'asleep'    : format_html('Asleep since {}', clock),
+        'waking'    : 'Waking up',
+    }[state]
+
 def arch_filter_text(test):
     # As Fishtest shows it: the filter, then the supported ISAs that it allows
     arches = OpenBench.utils.arch_filter_arches(test.arch_filter)
@@ -445,6 +469,9 @@ register.filter('test_is_smp_odds'  , test_is_smp_odds  )
 register.filter('test_is_time_odds' , test_is_time_odds )
 register.filter('test_is_fischer'   , test_is_fischer   )
 register.filter('arch_filter_text'  , arch_filter_text  )
+
+register.filter('sleep_state' , sleep_state )
+register.filter('sleep_status', sleep_status)
 
 
 @register.filter
