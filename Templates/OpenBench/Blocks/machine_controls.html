@@ -1,0 +1,23 @@
+{% comment %}
+    Sleep / Wake controls, inside the form#machine-control of machines.html and machine.html.
+    The timer row comes first in the page, so that Enter in its box sets the timer, and
+    .machine-controls-box shows it second. OpenBench/static/machine_sleep.js enables only
+    the buttons that would do something for the Machines acted on.
+{% endcomment %}
+
+<div class="machine-controls-box">
+
+    <div class="machine-controls">
+        <input type="text" class="minutes" name="duration" autocomplete="off" placeholder="e.g. 2h 30m" aria-label="Sleep timer">
+        <button type="submit" class="anchorbutton btn-blue" name="action" value="TIMER">Set Timer</button>
+        <span class="sleep-readout">minutes, or hours as 3h</span>
+    </div>
+
+    <div class="machine-controls">
+        <button type="submit" class="anchorbutton btn-yellow" name="action" value="SLEEP">Sleep Now</button>
+        <button type="submit" class="anchorbutton btn-yellow" name="action" value="FINISH">Finish &amp; Sleep</button>
+        <button type="submit" class="anchorbutton btn-blue"   name="action" value="WAKE">Wake</button>
+        <button type="submit" class="anchorbutton btn-blue"   name="action" value="CANCEL">Cancel Timer</button>
+    </div>
+
+</div>
