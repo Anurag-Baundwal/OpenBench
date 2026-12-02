@@ -61,7 +61,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 73 # Client version to send to the Server
+CLIENT_VERSION   = 74 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -99,6 +99,8 @@ class Configuration:
         self.secret_token   = 'None'
         self.syzygy_max     = 0 # 4PC has no tablebases, but the Server expects a value
         self.blacklist      = {} # Workload id -> time it was blacklisted
+        self.device_id      = read_device_id() # Same for every session run from this folder
+        self.asleep         = False # Put to sleep on the Machines page, until woken there
 
         self.process_args(args)   # Rest of the command line settings
         self.check_requirements() # Checks for Make, g++ or clang++, and match.py
@@ -1419,6 +1421,23 @@ def kill_process_tree(pid):
     psutil.wait_procs([parent] + children, timeout=5)
 
 
+def read_device_id():
+
+    # A random id, made once and kept in the Client folder. The Server knows a
+    # restarted Client by it as the same device, which keeps its Sleep order
+    try:
+        with open('device_id.txt') as fin:
+            device = fin.read().strip()
+        if re.fullmatch(r'[0-9a-f]{32}', device):
+            return device
+    except OSError:
+        pass
+
+    device = uuid.uuid4().hex
+    with open('device_id.txt', 'w') as fout:
+        fout.write(device + '\n')
+    return device
+
 def cleanup_client():
 
     SECONDS_PER_DAY   = 60 * 60 * 24
@@ -1554,6 +1573,7 @@ def server_configure_worker(config):
         'ram_total_mb'   : config.ram_total_mb,   # Total RAM on the system, to avoid over assigning
         'machine_id'     : config.machine_id,     # Assigned value, or None. Will be replaced if wrong
         'machine_name'   : config.identity,       # Optional pseudonym for the machine, otherwise None
+        'device_id'      : config.device_id,      # Lets a restarted Client keep its Sleep order
         'concurrency'    : config.threads,        # Threads to use to play games
         'sockets'        : config.sockets,        # Match runner copies, usually equal to Socket count
         'syzygy_max'     : config.syzygy_max,     # Always 0, since 4PC has no tablebases
@@ -1591,7 +1611,9 @@ def server_configure_worker(config):
 
 def server_request_workload(config):
 
-    print('\nRequesting Workload from Server...')
+    # Asleep, the request repeats every minute without saying so
+    if not config.asleep:
+        print('\nRequesting Workload from Server...')
 
     # Forget blacklisted Workloads after a while, since a Test may have been fixed
     config.blacklist = { id : t for id, t in config.blacklist.items() if time.time() - t < BLACKLIST_TIME }
@@ -1621,6 +1643,13 @@ def server_request_workload(config):
         base_engine = response['workload']['test']['base']['engine']
         base_name   = response['workload']['test']['base']['name'  ]
         print('Workload [%s] %s vs [%s] %s\n' % (dev_engine, dev_name, base_engine, base_name))
+
+    # Put to sleep on the Machines page: no Workloads, but keep asking, to hear of a Wake
+    if response.get('sleep') and not config.asleep:
+        print('\nAsleep: taking no workloads until this Machine is woken on the Machines page')
+    elif config.asleep and not response.get('sleep'):
+        print('\nWoken up')
+    config.asleep = bool(response.get('sleep'))
 
     config.workload = response.get('workload', None)
 
