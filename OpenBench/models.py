@@ -154,6 +154,11 @@ class Machine(Model):
     info      = JSONField()
     workload  = IntegerField(default=0)
 
+    # Remote Sleep and Wake, from the Machines pages. See OpenBench/machine_sleep.py
+    device    = CharField(max_length=64, default='', blank=True, db_index=True)
+    sleep     = CharField(max_length=8, default='', blank=True)
+    sleep_at  = DateTimeField(null=True, blank=True)
+
     def __str__(self):
         return '[%d] %s' % (self.id, self.user.username)
 

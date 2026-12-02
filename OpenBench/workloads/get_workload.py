@@ -28,6 +28,7 @@ import random
 import re
 import sys
 
+import OpenBench.machine_sleep
 import OpenBench.utils
 
 from OpenBench.config import OPENBENCH_CONFIG
@@ -37,6 +38,10 @@ from OpenBench.spsa_utils import spsa_workload_assignment_dict
 from django.db import transaction
 
 def get_workload(request, machine):
+
+    # A sleeping Machine gets no Workload. The Client waits a minute, and asks again
+    if OpenBench.machine_sleep.asleep_on_request(machine):
+        return { 'sleep' : True }
 
     # Select a workload from the possible ones, if we can
     if not (test := select_workload(request, machine)):

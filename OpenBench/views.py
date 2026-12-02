@@ -26,6 +26,7 @@ import django.contrib.auth
 
 import OpenBench.config
 import OpenBench.local_source
+import OpenBench.machine_sleep
 import OpenBench.model_utils
 import OpenBench.spsa_utils
 import OpenBench.utils
@@ -501,6 +502,9 @@ def machines(request, pk=None):
     except:
         return redirect(request, '/machines/', error='Machine does not exist')
 
+def machines_control(request):
+    return OpenBench.machine_sleep.control_machines(request)
+
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 #                            TEST MANAGEMENT VIEWS                            #
@@ -792,6 +796,10 @@ def client_worker_info(request):
         # All requirements are met, and this Machine can play with the given engine
         machine.info['supported'].append(config.name)
 
+    # A Client that restarts keeps its device's Sleep order
+    machine.device = str(info.get('device_id', ''))[:64]
+    OpenBench.machine_sleep.inherit_order(machine)
+
     # Finish up
     machine.save()
 
@@ -891,8 +899,11 @@ def client_submit_error(request, machine):
 @verify_worker
 def client_submit_results(request, machine):
 
-    # Returns {}, or { 'stop' : True }
-    return JsonResponse(OpenBench.utils.update_test(request, machine))
+    # Returns {}, or { 'stop' : True }, also when the Machine is due to sleep
+    response = OpenBench.utils.update_test(request, machine)
+    if OpenBench.machine_sleep.sleep_due(machine):
+        response['stop'] = True
+    return JsonResponse(response)
 
 @csrf_exempt
 @verify_worker
@@ -901,8 +912,9 @@ def client_heartbeat(request, machine):
     # Force a refresh of the updated timestamp
     machine.save(update_fields=['updated'])
 
-    # Include a 'stop' header iff the test was finished
+    # Include a 'stop' header iff the test was finished, or the Machine is due to sleep
     finished = Test.objects.filter(id=int(request.POST['test_id'])).values_list('finished', flat=True).first()
+    finished = finished or OpenBench.machine_sleep.sleep_due(machine)
 
     return JsonResponse([{}, { 'stop' : True }][bool(finished)])
 
