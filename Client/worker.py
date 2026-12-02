@@ -1787,6 +1787,13 @@ def complete_datagen_workload(config):
     except utils.OpenBenchFailedDatagenException as error:
         failure = error
 
+    # Ctrl+C: the data written so far is complete, so it is kept as .bin.xz, like a
+    # finished Workload's. Pressing Ctrl+C again skips this and leaves the .bin
+    except KeyboardInterrupt:
+        print('\nCompressing %s before exiting...' % (data_path))
+        datagen.compress_datagen_file(data_path)
+        raise
+
     positions, trinomial = datagen.read_datagen_results(data_path)
     print('Datagen: %d positions from %d games, kept in %s.xz' % (positions, sum(trinomial), data_path))
 
