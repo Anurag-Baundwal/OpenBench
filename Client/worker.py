@@ -1438,6 +1438,9 @@ def cleanup_client():
         if file_age(os.path.join('Networks', file)) > SECONDS_PER_WEEK:
             os.remove(os.path.join('Networks', file))
 
+    # Datagen data must end up as .bin.xz, the only files that are uploaded
+    datagen.compress_leftover_files()
+
 def scale_time_control(workload, scale_factor, branch):
 
     # Extract everything from the workload dictionary

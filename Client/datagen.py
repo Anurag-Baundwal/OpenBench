@@ -40,6 +40,7 @@
 # exits without finishing. The data it wrote until then remains usable.
 
 import collections
+import glob
 import lzma
 import os
 import re
@@ -257,3 +258,18 @@ def compress_datagen_file(path):
 
     os.replace(path + '.xz.tmp', path + '.xz')
     os.remove(path)
+
+def compress_leftover_files():
+
+    # A .bin that its Workload never compressed: the worker was killed, crashed or
+    # lost power, or was stopped by Ctrl+C a second time. Files written in the last
+    # ten minutes are left alone, in case another worker in this folder is writing
+    # them. A failure is only printed, so that it never keeps the worker from work
+    for path in sorted(glob.glob(os.path.join('Datagen', '*', '*.bin'))):
+        try:
+            if time.time() - os.path.getmtime(path) < 10 * 60:
+                continue
+            print('Compressing %s, left behind by an earlier run...' % (path))
+            compress_datagen_file(path)
+        except Exception as error:
+            print('[Note] Unable to compress %s: %s' % (path, error))
