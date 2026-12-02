@@ -594,3 +594,19 @@ td pre {
     border-color: #8E3D28;
     box-shadow: 0 0 0 1px #8E3D28;
 }
+
+/* On a Machine's page the controls fill a column beside its details, as the
+   actions of a Test do */
+
+#content #actions .machine-controls-box {
+    width: 360px;
+    align-items: stretch;
+}
+
+#content #actions .machine-controls .anchorbutton {
+    flex: 1 1 auto;
+}
+
+#content #actions .sleep-timer {
+    flex: 1 1 100%;
+}

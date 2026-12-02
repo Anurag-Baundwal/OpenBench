@@ -2,11 +2,14 @@
 
 {% load mytags %}
 
-{% block style %}
-{% load static %}
+{% block scripts %}
+    {% load static %}
+    <script src="{% static 'machine_sleep.js' %}?{{ static_version }}"></script>
 {% endblock %}
 
 {% block content %}
+
+    <div class="workload-container">
 
     <div id="config" style="display: block; overflow-x: auto;">
 
@@ -15,6 +18,7 @@
             <tr><td class="td-label">User</td><td>{{machine.user.username}}</td></tr>
             <tr><td class="td-label">Machine Name</td><td>{{machine.info.machine_name}}</td></tr>
             <tr><td class="td-label">Last Seen</td><td class="timestamp">{{machine.updated|date:'U'}}</td>
+            <tr><td class="td-label">Status</td><td>{{machine|sleep_status}}</td></tr>
             <tr><td class="td-label"></td><td><br></td></tr>
 
             <tr><td class="td-label">Client Version</td><td>{{machine.info.client_ver}}</td></tr>
@@ -45,11 +49,27 @@
 
     </div>
 
+    <!-- Sleep and Wake for this Machine, laid out as the actions of a Test -->
+    <div id="actions" class="ml-3">
+
+        {% if machine.workload %}
+            <h4><a href="{{machine.workload|workload_url}}">{{machine.workload|workload_pretty_name}}</a></h4>
+        {% else %}
+            <h4><a>{{machine|sleep_status}}</a></h4>
+        {% endif %}
+
+        <form method="POST" action="/machines/control/" id="machine-control">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/machines/{{machine.id}}/">
+            <input type="hidden" name="machines" value="{{machine.id}}" data-state="{{machine|sleep_state}}">
+            {% include "OpenBench/Blocks/machine_controls.html" %}
+        </form>
+
+        <pre class="long-statblock mt-2">Status | {{machine|sleep_status}}
+NPS    | {{machine.dev_mnps|twoDigitPrecision}}M / {{machine.base_mnps|twoDigitPrecision}}M</pre>
+
+    </div>
+
+    </div>
+
 {% endblock %}
-
-
-    system_info = {
-        'compilers'      : SYSTEM_COMPILERS,      # Key: Engine, Value: (Compiler, Version)
-        'tokens'         : SYSTEM_GIT_TOKENS,     # Key: Engine, Value: True, for tokens we have
-        'cpu_flags'      : SYSTEM_CPU_FLAGS,      # List of CPU flags found in the Client or Server
-    }
