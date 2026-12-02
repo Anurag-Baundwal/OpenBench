@@ -61,7 +61,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 72 # Client version to send to the Server
+CLIENT_VERSION   = 73 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -1492,8 +1492,9 @@ def determine_scale_factor(config, dev_name, base_name):
         return 1.0
 
     # Variant tests too: the duck engine's speed will change a lot as features are added, and
-    # scaling against a fixed reference would stretch every test as master gets slower
-    if FastchessRunner.is_variant(config):
+    # scaling against a fixed reference would stretch every test as master gets slower. Engines
+    # whose speed is settled (EngineConfig.scaled, ie Duckfish) are scaled as Teams tests are
+    if FastchessRunner.is_variant(config) and not config.workload['test'].get('scaled'):
         print ('\nScale Factor: 1 (variant tests are not scaled)')
         return 1.0
 

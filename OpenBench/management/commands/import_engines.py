@@ -80,6 +80,12 @@ def engine_fields(fname, name, conf):
     if conf.get('variant') and conf['variant'] not in OpenBench.config.OPENBENCH_CONFIG['variants']:
         raise CommandError('%s: variant "%s" is not in Config/config.json' % (fname, conf['variant']))
 
+    if type(conf.get('scaled', False)) != bool:
+        raise CommandError('%s: \"scaled\" must be a boolean' % (fname))
+
+    if conf.get('scaled') and not conf.get('variant'):
+        raise CommandError('%s: \"scaled\" is for variant engines (other tests are always scaled)' % (fname))
+
     # Missing preset types were previously filled in when the file was loaded
     presets = { x : conf.get(x) or { 'default' : {} } for x in PRESET_TYPES }
     for group in presets.values():
@@ -94,6 +100,7 @@ def engine_fields(fname, name, conf):
         'private'         : conf['private'],
         'ffa'             : conf.get('ffa', False),
         'variant'         : conf.get('variant', ''),
+        'scaled'          : conf.get('scaled', False),
         'nps'             : conf['nps'],
         'source'          : conf['source'],
         'build_path'      : build.get('path', ''),

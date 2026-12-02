@@ -1,7 +1,8 @@
 {
     "private" : false,
     "variant" : "duck",
-    "nps"     : 1300000,
+    "scaled"  : true,
+    "nps"     : 750000,
     "source"  : "https://github.com/Anurag-Baundwal/Duckfish",
 
     "build" : {

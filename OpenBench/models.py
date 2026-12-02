@@ -64,6 +64,10 @@ class EngineConfig(Model):
     # under "variants" in Config/config.json. Empty for 4PC engines, played by match.py
     variant = CharField(max_length=32, blank=True, default='')
 
+    # Variant engines only: their tests are scaled by NPS (against "nps"), as 4PC Teams tests are.
+    # Other variant tests are played at their nominal time control
+    scaled  = BooleanField(default=False)
+
     # Space seperated lists, kept as strings for the sake of the edit forms
     build_path      = CharField(max_length=64, blank=True)
     build_compilers = CharField(max_length=64, blank=True)
@@ -277,6 +281,7 @@ class Test(Model):
 
     ffa        = BooleanField(default=False) # Dev's EngineConfig.ffa when the test was created
     variant    = CharField(max_length=32, blank=True, default='') # Dev's EngineConfig.variant, likewise
+    scaled     = BooleanField(default=False) # Dev's EngineConfig.scaled, likewise (variant tests only)
     # FFA: sum and sum of squares of the group scores, and Dev's places (see Result). For FFA tests the
     # Trinomial fields hold the pairwise placement results (Dev seat vs Base seat), and games = 4 x groups
     ffa_groups = IntegerField(default=0)

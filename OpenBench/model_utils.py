@@ -16,6 +16,7 @@ def engine_config_to_dict(config):
         'private' : config.private,
         'ffa'     : config.ffa,
         'variant' : config.variant,
+        'scaled'  : config.scaled,
         'nps'     : config.nps,
         'source'  : config.source,
         'build'   : config.build(),

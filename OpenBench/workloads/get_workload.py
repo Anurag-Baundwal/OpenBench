@@ -302,6 +302,7 @@ def workload_to_dictionary(test, result, machine):
         'scale_method'  : test.scale_method,
         'scale_nps'     : test.scale_nps,
         'variant'       : test.variant,
+        'scaled'        : test.scaled,
     }
 
     # Variant tests are played by the runner in Config/config.json, ie a pinned fastchess

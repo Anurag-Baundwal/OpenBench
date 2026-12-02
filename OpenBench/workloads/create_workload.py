@@ -140,6 +140,7 @@ def create_new_test(request):
     test.dev_options       = request.POST['dev_options']
     test.ffa               = EngineConfig.objects.get(name=request.POST['dev_engine']).ffa
     test.variant           = EngineConfig.objects.get(name=request.POST['dev_engine']).variant
+    test.scaled            = EngineConfig.objects.get(name=request.POST['dev_engine']).scaled
     test.dev_network       = request.POST['dev_network']
     test.dev_time_control  = OpenBench.utils.TimeControl.parse(request.POST['dev_time_control'])
 
@@ -216,6 +217,7 @@ def create_new_tune(request):
     test.dev_network      = test.base_network      = request.POST['dev_network']
     test.dev_time_control = test.base_time_control = OpenBench.utils.TimeControl.parse(request.POST['dev_time_control'])
     test.variant          = EngineConfig.objects.get(name=request.POST['dev_engine']).variant
+    test.scaled           = EngineConfig.objects.get(name=request.POST['dev_engine']).scaled
 
     test.workload_size    = int(request.POST['spsa_pairs_per'])
     test.priority         = int(request.POST['priority'])
