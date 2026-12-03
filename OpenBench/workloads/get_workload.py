@@ -83,6 +83,13 @@ def select_workload(request, machine):
         if by_id[id].test_mode == 'SPRT':
             data['throughput'] *= llr_multiplier(by_id[id].currentllr)
 
+    # Step 3c: Favour new SPRT and GAMES tests, so that a new test gives a first read
+    # quickly, even behind a long queue. 4x with no games, falling linearly to 1x at
+    # 2500 games. SPSA and DATAGEN run for far longer, so a head start means nothing
+    for id, data in worker_dist.items():
+        if by_id[id].test_mode in ('SPRT', 'GAMES'):
+            data['throughput'] *= new_test_multiplier(by_id[id].games)
+
     # With random_workload_assignment, skip the balancing of threads. Each Workload
     # goes to a random test. Machines differ greatly in speed, so equal threads do
     # not mean equal progress; random picks give every test the same share of every
@@ -121,6 +128,11 @@ def llr_multiplier(llr):
     if llr >= 0:
         return (min(llr, 2.0) + 3) / 3
     return max(0.5, 1 + llr / 2)
+
+def new_test_multiplier(games):
+
+    # Continuous in the games, as llr_multiplier is in the LLR
+    return 1 + 3 * max(0, 2500 - games) / 2500
 
 def workload_length(workload):
 
