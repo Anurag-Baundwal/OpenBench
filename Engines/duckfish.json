@@ -1,5 +1,5 @@
 {
-    "private" : false,
+    "private" : true,
     "variant" : "duck",
     "scaled"  : true,
     "nps"     : 750000,

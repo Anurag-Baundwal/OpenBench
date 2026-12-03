@@ -61,7 +61,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 74 # Client version to send to the Server
+CLIENT_VERSION   = 75 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -212,7 +212,7 @@ class Configuration:
             if not build_info['private']: continue
 
             # Private engines expect a credentials.engine file for the main repo
-            has_token = os.path.exists('credentials.%s' % (engine.replace(' ', '').lower()))
+            has_token = os.path.exists(utils.credentials_name(engine))
             print('%-16s | %s' % (engine, ['Missing', 'Found'][has_token]))
             if has_token: self.git_tokens[engine] = True
 

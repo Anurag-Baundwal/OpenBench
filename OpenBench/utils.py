@@ -231,9 +231,18 @@ def media_download_response(fpath, filename, expires):
     response['Content-Disposition'] = 'attachment; filename=%s' % (filename)
     return response
 
+# Engines whose private repository is read with another Engine's token, which
+# was given access to both. Kept in step with Client/utils.py
+SHARED_CREDENTIALS = { 'duckfish' : 'stockfish_4pc' }
+
 def read_git_credentials(engine):
-    fname = 'credentials.%s' % (engine.replace(' ', '').lower())
-    fpath = os.path.join(PROJECT_PATH, 'Config', fname)
+
+    # An Engine's own credentials file wins over a shared one
+    name  = engine.replace(' ', '').lower()
+    fpath = os.path.join(PROJECT_PATH, 'Config', 'credentials.%s' % (name))
+    if not os.path.exists(fpath) and name in SHARED_CREDENTIALS:
+        fpath = os.path.join(PROJECT_PATH, 'Config', 'credentials.%s' % (SHARED_CREDENTIALS[name]))
+
     if os.path.exists(fpath):
         with open(fpath) as fin:
             return { 'Authorization' : 'token %s' % fin.readlines()[0].rstrip() }

@@ -22,7 +22,7 @@ python manage.py runserver 0.0.0.0:8000
 - **Account:** register on the website, then enable your account as an approver:
   `python manage.py shell -c "from OpenBench.models import Profile; Profile.objects.filter(user__username='NAME').update(enabled=True, approver=True, superuser=True)"`.
   Enable other people's accounts from Django's admin at `/admin/`, after creating an admin login with `python manage.py createsuperuser`.
-- **Private engine:** stockfish_4pc is a private repository, so the server needs a GitHub token that can read it, saved as `Config/credentials.stockfish_4pc`. Use a fine-grained token with Contents: Read-only on that one repository.
+- **Private engine:** stockfish_4pc is a private repository, so the server needs a GitHub token that can read it, saved as `Config/credentials.stockfish_4pc`. Use a fine-grained token with Contents: Read-only on that one repository. Duckfish is private too: give the same token access to it, and no second file is needed, on the server or on workers.
 - **Engine settings:** edit these at `/manage/engines/`. Set `nps` to the "Speed for ..." line your reference machine prints with its usual `-T`. Time controls then play unscaled there, and proportionally longer on slower machines.
 - **Public deployments:** set the environment variables `OPENBENCH_SECRET_KEY` (your own random secret) and `OPENBENCH_DEBUG=false`, and serve `/static/` from `OpenBench/static/`.
 - **No threads:** uploaded PGNs are archived by a background thread. Hosts that don't allow threads in web apps, such as PythonAnywhere, never archive them, so leave Upload PGNs off there.
@@ -59,7 +59,7 @@ Each worker needs:
 
 - Python 3.9+ with `pip install -r Client/requirements.txt`, ideally in a venv (the top-level `requirements.txt` is only for the server)
 - `make` and a C++ compiler (`g++` or `clang++`)
-- a GitHub token that can read stockfish_4pc, saved as `Client/credentials.stockfish_4pc`
+- a GitHub token that can read stockfish_4pc (and Duckfish), saved as `Client/credentials.stockfish_4pc`
 - an enabled account on the server
 
 Then, from `Client/`:

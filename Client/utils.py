@@ -146,8 +146,20 @@ def credentialed_request(server, username, password, endpoint):
 
     return requests.post(data=payload, url=target)
 
+# Engines whose private repository is read with another Engine's token, which
+# was given access to both. Kept in step with OpenBench/utils.py
+SHARED_CREDENTIALS = { 'duckfish' : 'stockfish_4pc' }
+
+def credentials_name(engine):
+
+    # An Engine's own credentials file wins over a shared one
+    name = engine.replace(' ', '').lower()
+    if not os.path.exists('credentials.%s' % (name)):
+        name = SHARED_CREDENTIALS.get(name, name)
+    return 'credentials.%s' % (name)
+
 def read_git_credentials(engine):
-    fname = 'credentials.%s' % (engine.replace(' ', '').lower())
+    fname = credentials_name(engine)
     if os.path.exists(fname):
         with open(fname) as fin:
             return { 'Authorization' : 'token %s' % fin.readlines()[0].rstrip() }
@@ -317,7 +329,7 @@ def prepare_engine(engine, net_path, branch, source, make_path, out_path, privat
             except ValueError: reason = ''
             raise Exception('Unable to download [%s-%s] from Github: HTTP %d %s%s' % (
                 engine, branch, response.status_code, reason,
-                '. Check credentials.%s' % (engine.replace(' ', '').lower()) if private else ''))
+                '. Check %s' % (credentials_name(engine)) if private else ''))
 
         zip_path = os.path.join(temp_dir, '%s-tmp' % (engine))
         with open(zip_path, 'wb') as zip_file:
