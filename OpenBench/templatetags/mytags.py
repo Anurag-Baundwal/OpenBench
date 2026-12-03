@@ -97,8 +97,8 @@ def shortStatBlock(test):
 
     if test.ffa and test.test_mode in ('SPRT', 'GAMES'):
         lines = ffaLines(test)
-        first = lines['llr'] if test.test_mode == 'SPRT' else lines['elo']
-        return '\n'.join([first, lines['games'], lines['pairs'], lines['places']])
+        first = [lines['elo'], lines['llr']] if test.test_mode == 'SPRT' else [lines['elo']]
+        return '\n'.join(first + [lines['games'], lines['pairs'], lines['places']])
 
     tri_line   = 'Games: %d W: %d L: %d D: %d' % test.as_nwld()
     penta_line = 'Ptnml(0-2): %d, %d, %d, %d, %d' % test.as_penta()
@@ -111,9 +111,13 @@ def shortStatBlock(test):
             '%d/%d Games Played' % (test.games, 2 * spsa_run.iterations * spsa_run.pairs_per)]
 
     elif test.test_mode == 'SPRT':
+        # Elo and LOS as the Test's page and the Workers show them, so that all three agree
+        lower, elo, upper = OpenBench.stats.Elo(test.results())
+        _, _, los = fastchessStats(test.results())
+        elo_line = 'Elo: %0.2f +- %0.2f (95%%) LOS: %0.1f%%' % (elo, max(upper - elo, elo - lower), 100 * los)
         llr_line = 'LLR: %0.2f (%0.2f, %0.2f) [%0.2f, %0.2f]' % (
             test.currentllr, test.lowerllr, test.upperllr, test.elolower, test.eloupper)
-        statlines = [llr_line, tri_line, penta_line] if test.use_penta else [llr_line, tri_line]
+        statlines = [elo_line, llr_line, tri_line, penta_line] if test.use_penta else [elo_line, llr_line, tri_line]
 
     elif test.test_mode == 'GAMES':
         lower, elo, upper = OpenBench.stats.Elo(test.results())
