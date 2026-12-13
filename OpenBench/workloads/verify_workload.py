@@ -320,6 +320,11 @@ def verify_same_variant(errors, request, dev_field, base_field):
 def verify_win_adj(errors, request, field):
     try:
         if (content := request.POST[field]) == 'None': return
+        engine = request.POST.get('dev_engine', '')
+        if not engine_variant(engine) and not is_ffa_engine(engine):
+            if not re.fullmatch(r'movecount=[1-9]\d* score=[1-9]\d*', content):
+                errors.append('Teams resignation requires positive movecount and score, or "None".')
+            return
         assert re.match('movecount=[0-9]+ score=[0-9]+', content)
     except: errors.append('Invalid Win Adjudication Setting. Try "None"?')
 

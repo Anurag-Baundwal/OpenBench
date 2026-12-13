@@ -82,7 +82,8 @@ To stop a worker cleanly, create a file named `openbench.exit` in `Client/`.
 - `match.py` replaces fastchess, so there is nothing to download or build for the match runner.
 - The standard chess books are disabled in favor of `fens_100k.txt` and `fens.txt`.
 - Datagen runs the engine's own `generate_training_data`, rather than genfens openings and games, and the data stays on the workers rather than being uploaded as PGNs.
-- Syzygy and win/draw adjudication are not supported. `match.py` itself draws games by threefold repetition, the fifty-move rule (200 plies) and its 1000-ply limit. Checkmate, stalemate and king captures are taken from the engines, which report when they have no legal move.
+- The stockfish_4pc test preset uses `win_adj = movecount=8 score=800`. For Teams SPRT and fixed-game tests the worker passes `--resign 800 8` to `match.py`. A team resigns after eight consecutive turns of its own at -800 cp or worse, including negative mates. Partners share a counter. Missing scores reset that team's streak. Set `win_adj` to `None` for a control. Standalone matches default to no resignation.
+- Teams plays without Syzygy or evaluation-based draw adjudication. The runner still enforces threefold repetition, the fifty-move rule (200 plies) and its 1000-ply limit. A depth-one check gives natural endings priority over resignation. Adjudicated wins are tagged `adjudication` in JSONL and `Win by adjudication` in PGN4.
 
 ## Updating match.py
 

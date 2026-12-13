@@ -159,6 +159,7 @@ class MatchConfig:
     limit_value2: int | None = None
     base_time_ms2: int | None = None
     increment_ms2: int | None = None
+    resign: tuple[int, int] | None = None  # centipawns, consecutive team turns
 
     def engine_limit_value(self, number: int) -> int:
         if number == 2 and self.limit_value2 is not None:
@@ -1643,6 +1644,21 @@ def engine1_score(result: str, engine1_team: str) -> float:
         return 1.0 if engine1_team == "bg" else 0.0
     raise ValueError(f"Invalid finished game result: {result}")
 
+def resignation_result(streaks: dict[str, int], team: str, score: Any,
+                       rule: tuple[int, int]) -> str | None:
+    # One-sided Fastchess resignation. Partners share a counter. Missing
+    # scores (including a forced move without a search) break the streak.
+    threshold, turns = rule
+    losing = False
+    if isinstance(score, dict) and isinstance(score.get("value"), int):
+        value = score["value"]
+        losing = (score.get("type") == "cp" and value <= -threshold) or (
+            score.get("type") == "mate" and value < 0
+        )
+    streaks[team] = streaks.get(team, 0) + 1 if losing else 0
+    return winner_for_failure(team) if streaks[team] >= turns else None
+
+
 # Interprets a mate score from the searching team's side-to-move perspective.
 def mate_score_result(info: dict[str, Any], team: str) -> str | None:
     score = info.get("score")
@@ -1755,6 +1771,8 @@ def play_game(
     bg_number = 2 if engine1_is_ry else 1
     moves = list(task.start.opening_moves)
     searches: list[dict[str, Any]] = []
+    losing_streaks: dict[str, int] = {}
+    pending_win = None
     color_engine = {
         color: ry_number if TEAM_BY_COLOR[color] == "ry" else bg_number
         for color in TURN_ORDER
@@ -1856,7 +1874,9 @@ def play_game(
                     search = engine.search(
                         moves,
                         task.start.fen,
-                        "go depth 1" if fifty_moves
+                        # Check the final position for mate, stalemate or a
+                        # rejected move before awarding a score-based win.
+                        "go depth 1" if fifty_moves or pending_win
                         else go_command(config, clocks, color_engine, engine_number),
                         move_timeout(config, clocks, color, engine_number),
                     )
@@ -1902,6 +1922,10 @@ def play_game(
             if fifty_moves:
                 return finish_game(
                     record, "draw", "fifty_move_rule", moves, clocks, task.engine1_team
+                )
+            if pending_win:
+                return finish_game(
+                    record, pending_win, "adjudication", moves, clocks, task.engine1_team
                 )
             # Clock time belongs to the moving color, not to its two-color team.
             if config.limit_kind == "clock":
@@ -1951,6 +1975,8 @@ def play_game(
             if position_fen is not None:
                 search_record["fen"] = position_fen
             searches.append(search_record)
+            if config.resign:
+                pending_win = resignation_result(losing_streaks, team, score, config.resign)
             if config.show_moves:
                 print_move(task.game_id, search_record)
     return finish_game(
@@ -2402,6 +2428,7 @@ def pgn4_termination(record: dict[str, Any]) -> str | None:
     if termination == "no_legal_moves" and effective_game_result(record) != "draw":
         return None
     labels = {
+        "adjudication": "Win by adjudication",
         "max_plies": "Draw due to max moves reached",
         "threefold_repetition": "Draw by repetition",
         "fifty_move_rule": "Draw by 50-move rule",
@@ -2429,7 +2456,7 @@ def pgn4_terminal_marker(record: dict[str, Any]) -> str | None:
     if result in {"ry_win", "bg_win"}:
         if termination.endswith("_time_loss") or termination.endswith("_timeout"):
             return "T"
-        if termination.endswith("_illegal_move") or termination == "runner_error":
+        if termination.endswith("_illegal_move") or termination in {"runner_error", "adjudication"}:
             return None
         return "#"
     return None
@@ -3055,6 +3082,7 @@ def run_match(args: argparse.Namespace) -> int:
                         limit_value2=args.limit2,
                         base_time_ms2=args.tc2,
                         increment_ms2=args.inc2,
+                        resign=tuple(args.resign) if args.resign else None,
     )
     validate_sprt_config(config, continue_on_error=args.continue_on_error)
     if arbiter is not None:
@@ -3111,6 +3139,8 @@ def run_match(args: argparse.Namespace) -> int:
     # Omitted at its default so existing runs keep their resume fingerprint.
     if config.fens_start:
         payload["fens_start"] = config.fens_start
+    if config.resign:
+        payload["resign"] = list(config.resign)
     if config.sprt is not None:
         payload["sprt"] = {
             "model": "normalized",
@@ -3480,6 +3510,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Engine 2's --nodes, --depth or --movetime value, for odds "
                              "(default: Engine 1's)")
     parser.add_argument("--margin", type=int, default=50, help="clock-loss margin in milliseconds")
+    parser.add_argument("--resign", type=int, nargs=2, metavar=("CP", "TURNS"),
+                        help="resign after TURNS consecutive team scores of -CP or worse")
     parser.add_argument(
         "--timeout",
         type=float,
@@ -3666,6 +3698,8 @@ def main() -> int:
         parser.error("--inc must be at least 0")
     if args.margin < 0:
         parser.error("--margin must be at least 0")
+    if args.resign and min(args.resign) <= 0:
+        parser.error("--resign requires a positive score and team turn count")
     if args.retries < 0:
         parser.error("--retries must be at least 0")
     if args.summary_interval < 1:

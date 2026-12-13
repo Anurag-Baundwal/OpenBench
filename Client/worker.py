@@ -61,7 +61,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 75 # Client version to send to the Server
+CLIENT_VERSION   = 76 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -522,6 +522,18 @@ class MatchRunner:
             return dev + ['--tc2', base[1], '--inc2', base[3]]
 
         return dev + ['--limit2', base[1]]
+
+    @staticmethod
+    def resignation_settings(config):
+        test = config.workload['test']
+        if test['type'] not in ('SPRT', 'GAMES') or test['win_adj'] == 'None':
+            return []
+
+        # The Teams runner takes the score first and counts moves per team.
+        rule = re.fullmatch(r'movecount=([1-9]\d*) score=([1-9]\d*)', test['win_adj'])
+        if not rule:
+            raise utils.OpenBenchFatalWorkerException('Invalid Teams win adjudication setting')
+        return ['--resign', rule[2], rule[1]]
 
     @staticmethod
     def output_settings(config, timestamp, runner_idx):
@@ -1928,6 +1940,7 @@ def build_runner_command(config, dev_cmd, base_cmd, scale_factor, timestamp, run
     command += MatchRunner.time_control_settings(config, scale_factor)
     command += MatchRunner.concurrency_settings(config)
     command += MatchRunner.book_settings(config, runner_idx)
+    command += MatchRunner.resignation_settings(config)
     command += MatchRunner.output_settings(config, timestamp, runner_idx)
 
     return command

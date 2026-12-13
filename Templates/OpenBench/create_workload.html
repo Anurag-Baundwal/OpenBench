@@ -269,9 +269,8 @@
                     <input id="cpu_exclude" name="cpu_exclude" placeholder="Regex on the Worker CPU name, e.g. 9880H|A520 (empty: none)">
                 </div>
 
-                <!-- Syzygy and adjudication do not apply to 4PC; the match runner adjudicates on its own.
-                     No ids, so that Engine presets can never change these fixed values. The exception:
-                     presets of 2-player variant engines set the adjudication fastchess plays with -->
+                <!-- Syzygy stays disabled. Presets can set win adjudication for Teams tests
+                     and both adjudicators for two-player variants. -->
                 <input type="hidden" name="syzygy_wdl" value="DISABLED">
                 <input type="hidden" name="syzygy_adj" value="DISABLED">
                 <input type="hidden" id="win_adj" name="win_adj" value="None">
