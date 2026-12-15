@@ -4,6 +4,17 @@
 
 {% block scripts %}
     {% load static %}
+    <style>
+        .battery { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
+        .battery svg { margin-top: -3px; }
+        .battery-percent { width: 4ch; text-align: right; }
+        .battery.charging, .battery.full { color: #6ddba1; }
+        .battery.warning { color: #efbe68; }
+        .battery.low { color: #ff8580; }
+        .battery.none { color: #61676e; }
+        #content tr.battery-low { background-color: #332525; box-shadow: inset 3px 0 #ec7772; }
+        #content td.battery-cell { text-align: center; }
+    </style>
     <script src="{% static 'machine_sleep.js' %}?{{ static_version }}"></script>
 {% endblock %}
 
@@ -25,11 +36,13 @@
                 <th>Workload</th>
                 <th>Threads</th>
                 <th>NPS</th>
+                <th>Battery</th>
                 <th>Status</th>
             </tr>
 
             {% for machine in machines %}
-                <tr>
+                {% with b=machine.info.battery %}
+                <tr{% if b.state == "discharging" and b.percent <= 15 %} class="battery-low"{% endif %}>
                     <td><input type="checkbox" class="pick" name="machines" value="{{machine.id}}" data-state="{{machine|sleep_state}}" aria-label="Machine {{machine.id}}"></td>
                     <td class="numeric"><a href="/machines/{{machine.id}}/">{{machine.id}}</a></td>
                     <td>{{machine.user.username|capfirst}}</td>
@@ -47,8 +60,26 @@
                     </td>
                     <td class="numeric">{{machine.info.concurrency}}</td>
                     <td class="numeric">{{machine.dev_mnps|twoDigitPrecision}}M / {{machine.base_mnps|twoDigitPrecision}}M</td>
+                    <td class="battery-cell">
+                        {% if b %}
+                            <span class="battery {{ b.state }}{% if b.state == 'discharging' %}{% if b.percent <= 15 %} low{% elif b.percent <= 30 %} warning{% endif %}{% elif b.state == 'plugged' and b.percent == 100 %} full{% endif %}"
+                                  title="{% if b.state == 'plugged' %}Plugged in{% elif b.state == 'unknown' %}Power source unknown{% else %}{{ b.state|capfirst }}{% endif %}">
+                                <svg width="29" height="16" viewBox="0 0 29 16" aria-hidden="true">
+                                    <rect x="1" y="1.5" width="24" height="13" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                                    <path fill="currentColor" d="M27 5h2v6h-2z"/>
+                                    <rect x="3.5" y="4" rx="1" height="8" width="{% widthratio b.percent 100 19 %}" fill="currentColor"/>
+                                    {% if b.state == 'charging' %}
+                                        <path d="M15 0L8 9h5l-2 7 8-10h-6z" fill="#fff" stroke="#18261f" stroke-linejoin="round"/>
+                                    {% endif %}
+                                </svg><span class="battery-percent">{{ b.percent }}%</span>
+                            </span>
+                        {% else %}
+                            <span class="battery none" title="No battery reading">&mdash;</span>
+                        {% endif %}
+                    </td>
                     <td>{{machine|sleep_status}}</td>
                 </tr>
+                {% endwith %}
             {% endfor %}
 
         </table>

@@ -77,6 +77,8 @@ Every machine must produce the same `bench` node count for a given commit, since
 
 To stop a worker cleanly, create a file named `openbench.exit` in `Client/`.
 
+The Machines page shows battery percentage and power state when available. On Android, check that `termux-battery-status` works. If needed, install the Termux:API app from the same source as Termux and run `pkg install termux-api`. Workers can run without it. A lightning bolt indicates active charging. Discharging batteries turn amber at 30% and red at 15%. Sleep remains manual.
+
 ## Differences from upstream OpenBench
 
 - `match.py` replaces fastchess, so there is nothing to download or build for the match runner.

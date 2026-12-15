@@ -49,6 +49,7 @@ from concurrent.futures import ThreadPoolExecutor
 ## Local imports must only use "import x", never "from x import ..."
 ## Local imports must also be done in reload_local_imports()
 
+import battery
 import bench
 import datagen
 import isa_detector
@@ -61,7 +62,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 76 # Client version to send to the Server
+CLIENT_VERSION   = 77 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -264,6 +265,9 @@ class ServerReporter:
 
         payload['machine_id'] = config.machine_id
         payload['secret']     = config.secret_token
+
+        if endpoint in ('clientSubmitResults', 'clientHeartbeat'):
+            payload.update(battery.report())
 
         target   = utils.url_join(config.server, endpoint)
         response = requests.post(target, data=payload, files=files, timeout=TIMEOUT_HTTP)
@@ -1631,6 +1635,7 @@ def server_request_workload(config):
     config.blacklist = { id : t for id, t in config.blacklist.items() if time.time() - t < BLACKLIST_TIME }
 
     payload  = { 'machine_id' : config.machine_id, 'secret' : config.secret_token, 'blacklist' : list(config.blacklist) }
+    payload.update(battery.report())
     target   = utils.url_join(config.server, 'clientGetWorkload')
     response = requests.post(target, data=payload, timeout=TIMEOUT_HTTP)
 
@@ -2041,11 +2046,13 @@ def run_and_parse_runner(config, command, runner_idx, results_queue, abort_flag,
 
 def reload_local_imports():
 
+    import battery
     import bench
     import datagen
     import isa_detector
     import utils
 
+    importlib.reload(battery)
     importlib.reload(bench)
     importlib.reload(datagen)
     importlib.reload(isa_detector)

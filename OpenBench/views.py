@@ -700,6 +700,21 @@ def scripts(request):
 #                              CLIENT HOOK VIEWS                              #
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
+def update_battery(request, machine):
+
+    percent = request.POST.get('battery_percent', '')
+    state = request.POST.get('battery_state')
+    reading = None
+    if (state in ('charging', 'plugged', 'discharging', 'unknown')
+            and percent.isascii() and percent.isdigit() and len(percent) <= 3 and int(percent) <= 100):
+        reading = {'percent': int(percent), 'state': state}
+
+    # Most reports are unchanged. Avoid rewriting the Machine's full info on each one.
+    if machine.info.get('battery') != reading:
+        machine.info['battery'] = reading
+        machine.save(update_fields=['info'])
+
+
 def verify_worker(function):
 
     def wrapped_verify_worker(*args, **kwargs):
@@ -709,8 +724,11 @@ def verify_worker(function):
         except: return JsonResponse({ 'error' : 'Bad Client Version: Bad Machine Id' })
 
         # Ensure the Client is using the same version as the Server
-        if machine.info['client_ver'] != OPENBENCH_CONFIG['client_version']:
-            expected_ver = OPENBENCH_CONFIG['client_version']
+        expected_ver = OPENBENCH_CONFIG['client_version']
+        # Client 76 can finish reporting its current workload before upgrading.
+        finishing = (machine.info['client_ver'] == 76 and expected_ver == 77
+                     and function.__name__ != 'client_get_workload')
+        if machine.info['client_ver'] != expected_ver and not finishing:
             return JsonResponse({ 'error' : 'Bad Client Version: Expected %d' % (expected_ver)})
 
         # Prompt the worker to soft-restart if its config is out of date
@@ -765,6 +783,7 @@ def client_worker_info(request):
     machine = Machine(user=user, info=info)
 
     # Save the machine's latest information and Secret Token for this session
+    info.pop('battery', None)
     machine.info   = info
     machine.secret = secrets.token_hex(32)
 
@@ -839,6 +858,7 @@ def client_get_source(request, engine, sha):
 @csrf_exempt
 @verify_worker
 def client_get_workload(request, machine):
+    update_battery(request, machine)
     return JsonResponse(get_workload(request, machine))
 
 @csrf_exempt
@@ -898,6 +918,7 @@ def client_submit_error(request, machine):
 @csrf_exempt
 @verify_worker
 def client_submit_results(request, machine):
+    update_battery(request, machine)
 
     # Returns {}, or { 'stop' : True }, also when the Machine is due to sleep
     response = OpenBench.utils.update_test(request, machine)
@@ -908,6 +929,7 @@ def client_submit_results(request, machine):
 @csrf_exempt
 @verify_worker
 def client_heartbeat(request, machine):
+    update_battery(request, machine)
 
     # Force a refresh of the updated timestamp
     machine.save(update_fields=['updated'])
