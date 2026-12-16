@@ -15,4 +15,4 @@
     {% if test.cpu_exclude %} <span style="color: yellow; cursor: pointer" title="Excluded CPUs: {{test.cpu_exclude}}">C</span> {% endif %}
 </td>
 <td class='statblock statblock-{{test|testResultColour}}'><strong>{{test|shortStatBlock|linebreaksbr}}</strong></td>
-<td class="test-info"><div>{{test.info}}</div></td>
+<td class="test-info"><div>{{test.info|urlize|linebreaksbr}}</div></td>
