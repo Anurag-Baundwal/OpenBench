@@ -12,6 +12,15 @@
     "default_engine" : "stockfish_4pc",
 
     "variants" : {
+        "standard" : {
+            "runner" : {
+                "name"        : "fastchess",
+                "repo"        : "https://github.com/Anurag-Baundwal/fastchess",
+                "ref"         : "2547e7fd97a8ad0e23d44a52ca6693a3fd799924",
+                "variant"     : "standard",
+                "variant_960" : "fischerandom"
+            }
+        },
         "duck" : {
             "runner" : {
                 "name"        : "fastchess",
