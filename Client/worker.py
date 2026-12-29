@@ -52,6 +52,7 @@ from concurrent.futures import ThreadPoolExecutor
 import battery
 import bench
 import datagen
+import datagen_upload
 import isa_detector
 import utils
 
@@ -2049,12 +2050,14 @@ def reload_local_imports():
     import battery
     import bench
     import datagen
+    import datagen_upload
     import isa_detector
     import utils
 
     importlib.reload(battery)
     importlib.reload(bench)
     importlib.reload(datagen)
+    importlib.reload(datagen_upload)
     importlib.reload(isa_detector)
     importlib.reload(utils)
 
@@ -2096,21 +2099,27 @@ def format_cli_options(worker_args):
 
     return ' '.join(options)
 
+# Keep this across client reloads, out of configuration reports and child processes.
+_upload_token = os.environ.pop('OB_DATAGEN_TOKEN', globals().get('_upload_token'))
+
 def run_openbench_worker(client_args):
 
     # Ctrl+C ends up here, after any match runners and their engines were killed.
     # Say so, rather than exiting silently, and let client.py finish exiting
+    reload_local_imports()
+    uploader = datagen_upload.start(_upload_token)
     try:
-        work_until_stopped(client_args)
+        work_until_stopped(client_args, uploader)
 
     except KeyboardInterrupt:
         print('\nWorker stopped cleanly.')
         raise
 
-def work_until_stopped(client_args):
+    finally:
+        if uploader:
+            uploader.close()
 
-    # If the client was updated, we must reload everything
-    reload_local_imports()
+def work_until_stopped(client_args, uploader=None):
 
     setup_error      = '[Note] Unable to establish initial connection with the Server!'
     connection_error = '[Note] Unable to reach the server to request a workload!'
@@ -2134,6 +2143,8 @@ def work_until_stopped(client_args):
         try:
             # Cleanup on each workload request
             cleanup_client()
+            if uploader and not uploader.gate():
+                sys.exit()
 
             # Keep asking for a workload until we get a response
             try_forever(server_request_workload, [config], connection_error)

@@ -33,7 +33,8 @@
 #   quit
 #
 # The data stays on the Worker, in Datagen/<test>/, as NNUEDAT2 or NNUEDAT3 files
-# compressed with xz. They are collected by hand, and checked with
+# compressed with xz. Optional bucket uploads watch the final rename below.
+# Local copies can also be collected by hand and checked with
 # Scripts/datagen_collect.py.
 #
 # run_datagen() may raise utils.OpenBenchFailedDatagenException, when the engine

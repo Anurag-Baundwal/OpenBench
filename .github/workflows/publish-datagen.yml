@@ -1,0 +1,37 @@
+name: Publish datagen 198
+on:
+  schedule:
+    - cron: '17 0,12 * * *'
+  workflow_dispatch:
+    inputs:
+      checks_only:
+        description: Run tests without contacting Hugging Face
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-datagen-198
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Anurag-Baundwal/OpenBench' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r Client/requirements-datagen.txt
+      - run: python -m unittest discover -s Scripts -p 'test_*datagen*.py'
+      - run: python Scripts/publish_datagen.py
+        if: ${{ !inputs.checks_only }}
+        env:
+          DATAGEN_PUBLISH_TOKEN: ${{ secrets.DATAGEN_PUBLISH_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: '1'

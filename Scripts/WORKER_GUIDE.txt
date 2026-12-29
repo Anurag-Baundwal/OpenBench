@@ -1,0 +1,78 @@
+OpenBench 4PC datagen uploads
+
+This feature is optional. Normal workers still keep their files under
+Client/Datagen/<id> and need only Client/requirements.txt. Each running worker
+needs its own Client directory. Use a fresh checkout when enabling uploads.
+The client updater skips client.py and does not install optional packages.
+
+1. Install in the worker Python environment (tested with Python 3.12)
+
+   python -m pip install -r Client/requirements.txt -r Client/requirements-datagen.txt
+
+   Verify that huggingface_hub and its hf-xet dependency install on your
+   platform before joining. On Android without compatible wheels, keep the
+   normal worker and transfer its files to a supported machine for import.
+
+2. Enable one test per worker
+
+   OB_DATAGEN_TEST=198
+   OB_DATAGEN_BUCKET=4pc-engine/sf-4pc-datagen-198-staging
+   OB_DATAGEN_TOKEN=<dedicated fine-grained bucket write token>
+
+   Supply these as environment variables through a secret manager. Never put
+   tokens in git, a notebook cell, a command line or a public log. Bucket
+   write access includes deletion. Only provision trusted workers.
+   Start client.py as usual. The client checks private bucket access with a
+   disposable probe. Remove all three variables to return to local storage.
+
+3. Kaggle
+
+   Import kaggle_datagen.ipynb. Enable Internet and use CPU. Attach
+   OPENBENCH_USERNAME, OPENBENCH_PASSWORD, GITHUB_TOKEN and OB_DATAGEN_TOKEN
+   under Add-ons > Secrets. First run one notebook and verify its output.
+   Use Save Version > Save & Run All. Replace older sessions between workloads.
+   Existing running sessions cannot inherit the new code or secrets.
+
+   The notebook keeps the nnue bench check. OpenBench separately verifies
+   assigned engines. The exit file asks the worker to stop after 11.5 hours.
+   The backstop kills remaining processes five minutes later. A hard kill may
+   lose buffered data. Review the saved Datagen folder for pending archives.
+
+4. Recovery
+
+   Each finalized archive is verified by downloading it from the bucket.
+   The hidden .uploads-*.json journal tracks existing files, pending uploads
+   and verified local copies. Preserve this journal with the data. After three
+   pending uploads the client pauses all new assignments and retries. Inspect
+   pending filenames, connectivity, credentials, storage and file integrity.
+   Stop via openbench.exit. Restart in the same directory to reconcile.
+   Historical files on first activation do not block new work.
+
+   Inventory #198 from any number of folders using a trusted computer.
+   Only include inactive raw files and completed archives. Use hf auth login
+   with bucket access before adding --upload. Original files are preserved.
+
+   python Scripts/import_datagen.py Client/Datagen/198
+   python Scripts/import_datagen.py Client/Datagen/198 --upload
+
+5. Trusted publisher
+
+   Use the fork's master branch. Enable Actions and scheduled workflows.
+   Set the Actions secret DATAGEN_PUBLISH_TOKEN with write access only to
+   the staging bucket and 4pc-engine/sf-4pc-datagen-198 dataset.
+   Under Actions > Publish datagen 198, run the workflow on master. Inspect
+   the counts, then run again to check that no duplicate commit appears.
+   The schedule is 00:17 and 12:17 UTC. Check for disabled schedules on
+   inactive forks. Do not run a local publisher concurrently with Actions.
+
+   The publisher validates incoming/<sha256>/<filename>, compares decompressed
+   content and commits at most 100 archives plus archives.json per batch.
+   Verification uses published SHA-256 metadata or an actual download.
+   The verified/ marker's server upload time starts the 24-hour hold.
+   Cleanup rechecks both copies. Conflicts and damaged files stay staged.
+   Never manually edit the index or markers. If publication fails, inspect
+   the failing filenames and rerun after fixing permissions or recovering
+   originals. Disable the workflow if cleanup is suspect.
+
+   Local test command
+   python -m unittest discover -s Scripts -p "test_*datagen*.py"
