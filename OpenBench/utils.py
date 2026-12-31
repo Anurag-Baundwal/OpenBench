@@ -44,6 +44,7 @@ from OpenBench.models import *
 from OpenBench.stats import TrinomialSPRT, PentanomialSPRT, FfaSPRT, FFA_MIN_GROUPS
 
 import OpenBench.local_source
+import OpenBench.machine_sleep
 import OpenBench.views
 import OpenBench.model_utils
 
@@ -298,9 +299,12 @@ def getMachineStatus(username=None):
     if username != None:
         machines = machines.filter(user__username=username)
 
+    mnps = sum(f.info['concurrency'] * f.mnps for f in machines
+               if username is not None or OpenBench.machine_sleep.status(f)[0] != 'asleep')
+
     return ": {0} Machines / ".format(len(machines)) + \
            "{0} Threads / ".format(sum([f.info['concurrency'] for f in machines])) + \
-           "{0} MNPS ".format(round(sum([f.info['concurrency'] * f.mnps for f in machines]), 2))
+           "{0} MNPS ".format(round(mnps, 2))
 
 def getPaging(content, page, url, pagelen=25):
 
